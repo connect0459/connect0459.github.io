@@ -76,15 +76,7 @@ The standard Astro layout applies (file-based routing under `src/pages/`, conten
 
 ## Git Conventions
 
-### Format
-
-```text
-<type>(<scope>): <subject>
-
-<body>
-
-<footer>
-```
+- Follow [Conventional Commits](https://www.conventionalcommits.org/).
 
 ### Types
 
@@ -109,23 +101,3 @@ Scope is optional; use the affected area when the change is localized (e.g., `co
 ### Type vs. Scope Precedence
 
 The type vocabulary above mixes two axes: an **impact axis** (`feat`, `fix`, `perf`, `refactor` — the SemVer-relevant effect of a change) and a **domain axis** (`content`, `docs`, `style`, `test`, `chore`, `ci`, `tidy` — a layer with no runtime/SemVer effect). When a change is fully contained within a domain, use that domain as `type` (e.g. `docs: fix typo`, `content: add post on Astro islands`); do not use it as `scope` on an impact-axis type (avoid `fix(docs): ...`). `scope` sub-divides whatever `type` already established (e.g. `feat(rss)`); it is not a substitute classification axis.
-
-### Subject Line
-
-- Use the imperative mood: "add", "fix", "remove" — not "added" or "adds"
-- 72 characters max
-- No trailing period
-
-### Body (optional)
-
-- Explain **why**, not what — the diff already shows what changed
-- Leave one blank line between subject and body
-
-### Footer (optional)
-
-- `BREAKING CHANGE: <description>` for breaking changes
-- `Closes <https://github.com/owner/repo/issues/123>` to link issues
-
-### Branch naming
-
-`feat/xxx`, `fix/xxx`, `content/xxx`, `docs/xxx`
