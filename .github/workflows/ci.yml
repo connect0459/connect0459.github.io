@@ -22,6 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.filter.outputs.code }}
+      lint: ${{ steps.filter.outputs.lint }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,8 +41,15 @@ jobs:
               - 'package-lock.json'
               - 'package.json'
               - 'tsconfig.json'
+            lint:
+              - '.github/workflows/ci.yml'
+              - '**/*.{md,mdx,js,mjs,cjs,ts,tsx,astro,json,jsonc,css,yml,yaml}'
+              - '.nvmrc'
+              - '.prettierignore'
 
   lint:
+    needs: changes
+    if: needs.changes.outputs.lint == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
