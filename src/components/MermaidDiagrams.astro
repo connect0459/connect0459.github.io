@@ -1,0 +1,39 @@
+<script>
+	const blocks = document.querySelectorAll<HTMLPreElement>(
+		'pre[data-language="mermaid"]',
+	);
+
+	if (blocks.length > 0) {
+		const { default: mermaid } = await import('mermaid');
+		mermaid.initialize({ startOnLoad: false, theme: 'default' });
+
+		for (const [index, block] of blocks.entries()) {
+			try {
+				const { svg } = await mermaid.render(
+					`mermaid-diagram-${index}`,
+					block.textContent ?? '',
+				);
+				const figure = document.createElement('figure');
+				figure.className = 'mermaid-diagram';
+				figure.innerHTML = svg;
+				block.replaceWith(figure);
+			} catch (error) {
+				console.error('Failed to render a Mermaid diagram', error);
+			}
+		}
+	}
+</script>
+<style is:global>
+	.mermaid-diagram {
+		margin: 0;
+		padding: 20px 24px;
+		background-color: var(--surface-container-low);
+		border-radius: var(--radius);
+	}
+	.mermaid-diagram svg {
+		display: block;
+		margin: 0 auto;
+		max-width: none;
+		height: auto;
+	}
+</style>
