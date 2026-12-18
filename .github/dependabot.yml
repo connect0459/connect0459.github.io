@@ -12,10 +12,9 @@ updates:
       - 'dependencies'
       - 'javascript'
     groups:
-      dev-deps:
-        dependency-type: 'development'
       deps:
-        dependency-type: 'production'
+        patterns:
+          - '*'
     commit-message:
       prefix: 'chore'
       include: 'scope'
