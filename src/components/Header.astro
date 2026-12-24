@@ -1,15 +1,16 @@
 ---
 import { SITE_TITLE } from '../consts';
+import StandaloneLink from './StandaloneLink.astro';
 ---
 
 <header class="nav-bar">
 	<nav class="nav-container">
-		<a href="/" class="nav-home">
+		<StandaloneLink href="/" class="nav-home">
 			<span class="nav-title">{SITE_TITLE}</span>
-		</a>
-		<a href="/rss.xml" class="nav-link">
+		</StandaloneLink>
+		<StandaloneLink href="/rss.xml" class="nav-link">
 			RSS
-		</a>
+		</StandaloneLink>
 	</nav>
 </header>
 <style>

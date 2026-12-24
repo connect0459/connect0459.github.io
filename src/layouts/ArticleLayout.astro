@@ -8,6 +8,7 @@ import Header from '../components/Header.astro';
 import MermaidDiagrams from '../components/MermaidDiagrams.astro';
 import { ogImagePath } from '../features/og-image/model';
 import type { NativeTimelineEntry } from '../features/timeline/model';
+import StandaloneLink from '../components/StandaloneLink.astro';
 
 type Props = CollectionEntry<'articles'>['data'] & {
 	slug: string;
@@ -39,9 +40,9 @@ const {
 	<body>
 		<Header />
 		<main>
-			<a href="/" class="back-link">
+			<StandaloneLink href="/" class="back-link">
 				← 一覧
-			</a>
+			</StandaloneLink>
 			<article class="blog-post-container">
 				<header class="post-header">
 					<h1 class="post-title">{title}</h1>
@@ -62,16 +63,16 @@ const {
 			<AuthorBio />
 			<nav class="prev-next" aria-label="記事ナビゲーション">
 				{prev && (
-					<a href={prev.href} class="prev-link">
+					<StandaloneLink href={prev.href} class="prev-link">
 						<span class="label">← 前の記事</span>
 						<span class="title">{prev.title}</span>
-					</a>
+					</StandaloneLink>
 				)}
 				{next && (
-					<a href={next.href} class="next-link">
+					<StandaloneLink href={next.href} class="next-link">
 						<span class="label">次の記事 →</span>
 						<span class="title">{next.title}</span>
-					</a>
+					</StandaloneLink>
 				)}
 			</nav>
 		</main>

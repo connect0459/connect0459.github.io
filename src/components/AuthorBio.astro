@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import avatar from '../assets/avatar.png';
 import { AUTHOR_PROFILE, SITE_TITLE, type AuthorLink } from '../consts';
+import StandaloneLink from './StandaloneLink.astro';
 
 interface Props {
 	links?: readonly AuthorLink[];
@@ -31,9 +32,13 @@ const { links } = Astro.props;
 	{links && (
 		<div class="author-social">
 			{links.map((link) => (
-				<a href={link.href} target="_blank" rel="noopener noreferrer">
+				<StandaloneLink
+					href={link.href}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
 					{link.label} ↗
-				</a>
+				</StandaloneLink>
 			))}
 		</div>
 	)}
