@@ -35,7 +35,7 @@ jobs:
             code:
               - '.github/workflows/ci.yml'
               - 'public/**'
-              - 'src/**'
+              - 'src/**/!(*.md)'
               - '.nvmrc'
               - '.npmrc'
               - 'astro.config.mjs'
