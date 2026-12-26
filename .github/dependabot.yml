@@ -17,6 +17,10 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+      security-deps:
+        applies-to: 'security-updates'
+        patterns:
+          - '*'
     commit-message:
       prefix: 'chore'
       include: 'scope'
@@ -39,6 +43,10 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+      security-actions:
+        applies-to: 'security-updates'
+        patterns:
+          - '*'
     commit-message:
       prefix: 'ci'
       include: 'scope'
