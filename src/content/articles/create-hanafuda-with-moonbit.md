@@ -169,8 +169,6 @@ pub(all) struct RoomPorts {
 
 これを Cloudflare Workers で動かします。 Workers では、状態を持つ部屋を **Durable Object** で表します。 Durable Object は ID （今回は部屋コード）ごとに1つだけ立ち上がる、状態を持てるサーバーレスの実行単位です。
 
-<details><summary>部屋を作るときの流れ</summary>
-
 部屋を作る流れは以下のようになっています。乱数は `edge` が `crypto.getRandomValues` から取得し、デッキのシャッフルは `server` が行います。
 
 ```mermaid
@@ -197,8 +195,6 @@ sequenceDiagram
     W-->>C: 部屋コード (例: KQ7MX4TP)
     Note over S,D: 同じコードの部屋が既にあれば、コードを引き直す
 ```
-
-</details>
 
 部屋を作ったあと、プレイヤー2人が `/ws/<部屋コード>` に接続すると対局が始まります。
 
@@ -281,27 +277,32 @@ MoonBit では許される組み合わせが1行ずつ並ぶので、ルール�
 
 <details><summary>TypeScript で書いた場合との比較</summary>
 
-TS でも `never` を使った検査や ts-pattern の `.exhaustive()` で網羅性は確認できます。ただし言語にはタプルのパターンマッチがないため、 Discriminated Union で素直に書くと2段の分岐になり、検査は自分で仕込む必要があります。
-
-下の例は末尾でまとめてエラーを返しているため、操作を追加してもコンパイルは通ります。この書き方のまま検査するには、フェーズごとの分岐すべてで `action` を `never` まで絞り込む必要があります。 MoonBit でも `_ =>` を避ける意識は必要ですが、言語の標準機能だけで組み合わせを1か所に並べられる点が違います。
+TS でも、拒否する操作を型引数に列挙すれば網羅性を検査できます。ただし、 TS にはタプルのパターンマッチがないため、フェーズで分岐してから操作を絞り込む2段の構造になり、検査のための補助関数も自分で用意する必要があります。 MoonBit では、言語の標準機能だけで組み合わせを1か所に並べられる点が違います。
 
 ```typescript
-switch (phase.kind) {
-  case "selectingHand":
-    if (action.kind === "playHand") return playHand(action.card);
-    break;
-  case "choosingHandMatch":
-    if (action.kind === "choose") return chooseHandMatch(phase.played, action.target);
-    break;
-  case "choosingDrawMatch":
-    if (action.kind === "choose") return chooseDrawMatch(phase.drawn, action.target);
-    break;
-  case "decidingKoikoi":
-    if (action.kind === "koikoi") return koikoi();
-    if (action.kind === "shobu") return shobu();
-    break;
+function reject<K extends Action["kind"]>(_: K): Result {
+  return err("actionNotAllowed");
 }
-return err("actionNotAllowed");
+
+function apply(phase: Phase, action: Action): Result {
+  switch (phase.kind) {
+    case "selectingHand":
+      if (action.kind === "playHand") return playHand(action.card);
+      return reject<"choose" | "koikoi" | "shobu">(action.kind);
+    case "choosingHandMatch":
+      if (action.kind === "choose") return chooseHandMatch(phase.played, action.target);
+      return reject<"playHand" | "koikoi" | "shobu">(action.kind);
+    case "choosingDrawMatch":
+      if (action.kind === "choose") return chooseDrawMatch(phase.drawn, action.target);
+      return reject<"playHand" | "koikoi" | "shobu">(action.kind);
+    case "decidingKoikoi":
+      if (action.kind === "koikoi") return koikoi();
+      if (action.kind === "shobu") return shobu();
+      return reject<"playHand" | "choose">(action.kind);
+    case "finished":
+      return reject<"playHand" | "choose" | "koikoi" | "shobu">(action.kind);
+  }
+}
 ```
 
 </details>
