@@ -14,6 +14,9 @@ updates:
       deps:
         patterns:
           - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
     commit-message:
       prefix: 'chore'
       include: 'scope'
@@ -33,6 +36,9 @@ updates:
       actions:
         patterns:
           - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
     commit-message:
       prefix: 'ci'
       include: 'scope'
