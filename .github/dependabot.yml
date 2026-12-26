@@ -3,8 +3,7 @@ updates:
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
-      interval: 'weekly'
-      day: 'saturday'
+      interval: 'monthly'
       time: '09:00'
       timezone: 'Asia/Tokyo'
     open-pull-requests-limit: 3
@@ -22,8 +21,7 @@ updates:
   - package-ecosystem: 'github-actions'
     directory: '/'
     schedule:
-      interval: 'weekly'
-      day: 'saturday'
+      interval: 'monthly'
       time: '09:00'
       timezone: 'Asia/Tokyo'
     open-pull-requests-limit: 3
