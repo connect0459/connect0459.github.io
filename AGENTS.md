@@ -35,6 +35,7 @@ The standard Astro layout applies (file-based routing under `src/pages/`, conten
 
 - npm scripts:
   - `npm run dev` — start the local dev server with hot reload.
+  - `npm run test` — run the Vitest suite once.
   - `npm run build` — production build; this also validates content frontmatter against the collection schema and fails on broken content. Use it as the CI-equivalent check before opening a PR.
   - `npm run preview` — serve the production build locally.
   - `npm run lint` / `npm run lint:fix` — ESLint (with `eslint-plugin-astro`) over `.astro`/`.ts`/`.js` files.
@@ -44,7 +45,7 @@ The standard Astro layout applies (file-based routing under `src/pages/`, conten
 
 - For local quality verification, use two mechanisms:
   - **pre-commit hooks** (local only; CI does not depend on pre-commit) — catch whitespace and JSON/YAML issues, and run markdownlint, Prettier, ESLint, and `astro check` as local hooks via npm scripts on every commit (`pre-commit run --all-files` to run manually).
-  - **npm scripts** — CI runs `format:check`, `lint`, `lint:md`, `typecheck`, and `build` directly; run the same scripts locally for the full CI-equivalent check before opening a PR.
+  - **npm scripts** — CI runs `format:check`, `lint`, `lint:md`, `typecheck`, `test`, and `build` directly; run the same scripts locally for the full CI-equivalent check before opening a PR.
 
 ## Development Philosophy
 
