@@ -216,7 +216,7 @@ hr {
 	border: none;
 	border-top: 1px solid var(--outline);
 }
-.sr-only {
+.sr-only:not(.footnotes > h2) {
 	border: 0;
 	padding: 0;
 	margin: 0;
@@ -232,6 +232,35 @@ hr {
 	clip-path: inset(50%);
 	/* added line to stop words getting smushed together (as they go onto separate lines and some screen readers do not understand line feeds as a space */
 	white-space: nowrap;
+}
+
+.footnotes {
+	margin-top: var(--s-5);
+	color: var(--secondary);
+	font-size: 0.875rem;
+}
+
+.footnotes > h2#footnote-label {
+	width: fit-content;
+	margin: 0 0 var(--s-3);
+	padding-bottom: var(--s-1);
+	border-bottom: 1px solid var(--secondary);
+	color: var(--secondary);
+	font-size: var(--fs-body);
+	font-weight: var(--fw-bold);
+}
+
+.footnotes > ol {
+	margin: 0;
+	padding-left: 1.5em;
+}
+
+.footnotes li + li {
+	margin-top: var(--s-2);
+}
+
+.footnotes code {
+	font-size: 0.9em;
 }
 
 .link-card {

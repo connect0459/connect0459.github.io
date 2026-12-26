@@ -11,7 +11,10 @@ export default defineConfig({
 	site: 'https://connect0459.github.io',
 	integrations: [mdx(), sitemap()],
 	markdown: {
-		processor: satteri({ hastPlugins: [linkCardPlugin()] }),
+		processor: satteri({
+			features: { gfm: { footnotes: { label: '脚注' } } },
+			hastPlugins: [linkCardPlugin()],
+		}),
 	},
 	fonts: [
 		{
