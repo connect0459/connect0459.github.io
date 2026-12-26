@@ -169,8 +169,6 @@ pub(all) struct RoomPorts {
 
 これを Cloudflare Workers で動かします。 Workers では、状態を持つ部屋を **Durable Object** で表します。 Durable Object は ID （今回は部屋コード）ごとに1つだけ立ち上がる、状態を持てるサーバーレスの実行単位です。
 
-<details><summary>部屋を作るときの流れ</summary>
-
 部屋を作る流れは以下のようになっています。乱数は `edge` が `crypto.getRandomValues` から取得し、デッキのシャッフルは `server` が行います。
 
 ```mermaid
@@ -197,8 +195,6 @@ sequenceDiagram
     W-->>C: 部屋コード (例: KQ7MX4TP)
     Note over S,D: 同じコードの部屋が既にあれば、コードを引き直す
 ```
-
-</details>
 
 部屋を作ったあと、プレイヤー2人が `/ws/<部屋コード>` に接続すると対局が始まります。
 
