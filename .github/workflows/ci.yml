@@ -37,6 +37,7 @@ jobs:
               - 'public/**'
               - 'src/**'
               - '.nvmrc'
+              - '.npmrc'
               - 'astro.config.mjs'
               - 'package-lock.json'
               - 'package.json'
@@ -45,6 +46,7 @@ jobs:
               - '.github/workflows/ci.yml'
               - '**/*.{md,mdx,js,mjs,cjs,ts,tsx,astro,json,jsonc,css,yml,yaml}'
               - '.nvmrc'
+              - '.npmrc'
               - '.prettierignore'
 
   lint:
