@@ -19,7 +19,6 @@ const avatarSrc = readFile(assetPath('avatar.png')).then(
 
 export async function renderOgImage(card: {
 	title: string;
-	pubDate?: Date;
 	byline?: string;
 }): Promise<Response> {
 	const svg = await satori(
