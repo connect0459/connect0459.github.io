@@ -1,4 +1,4 @@
-import { formatFullDate } from '../timeline/model';
+import { toCardTitle } from './title';
 
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
@@ -15,7 +15,6 @@ export interface OgImageNode {
 
 export interface OgImageCard {
 	readonly title: string;
-	readonly pubDate?: Date;
 	readonly byline: string;
 	readonly avatarSrc: string;
 }
@@ -26,87 +25,73 @@ export function ogImagePath(slug: string): string {
 	return `/og/${slug}.png`;
 }
 
-const UNDRAWABLE =
-	/\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]|\u200D|\uFE0F/gu;
-
-function withoutEmoji(text: string): string {
-	return text.replace(UNDRAWABLE, '').replace(/\s+/g, ' ').trim();
-}
-
 export function buildOgImageNode(card: OgImageCard): OgImageNode {
 	return {
 		type: 'div',
 		props: {
 			style: {
 				display: 'flex',
-				flexDirection: 'column',
-				justifyContent: 'space-between',
+				boxSizing: 'border-box',
 				width: OG_IMAGE_WIDTH,
 				height: OG_IMAGE_HEIGHT,
-				padding: 80,
-				background: '#f9f9f9',
+				padding: 40,
+				backgroundImage: 'linear-gradient(135deg, #e8505b, #f9b97a)',
 				color: '#121212',
 				fontFamily: 'Noto Sans JP',
 				fontWeight: 700,
 			},
-			children: [
-				{
-					type: 'div',
-					props: {
-						style: {
-							display: 'block',
-							fontSize: 64,
-							lineHeight: 1.3,
-							lineClamp: 4,
-						},
-						children: withoutEmoji(card.title),
+			children: {
+				type: 'div',
+				props: {
+					style: {
+						display: 'flex',
+						flexDirection: 'column',
+						justifyContent: 'space-between',
+						flexGrow: 1,
+						padding: '52px 60px 44px',
+						background: '#ffffff',
+						borderRadius: 24,
+						boxShadow: '0 8px 24px rgba(0,0,0,0.18)',
 					},
-				},
-				{
-					type: 'div',
-					props: {
-						style: {
-							display: 'flex',
-							alignItems: 'center',
-							justifyContent: 'space-between',
-							fontSize: 30,
-							color: '#5e5e5e',
-						},
-						children: [
-							{
-								type: 'div',
-								props: {
-									style: { display: 'flex', alignItems: 'center', gap: 20 },
-									children: [
-										{
-											type: 'img',
-											props: {
-												src: card.avatarSrc,
-												style: { width: 72, height: 72 },
-											},
-										},
-										{
-											type: 'div',
-											props: {
-												style: { color: '#121212' },
-												children: card.byline,
-											},
-										},
-									],
+					children: [
+						{
+							type: 'div',
+							props: {
+								style: {
+									display: 'block',
+									fontSize: 60,
+									lineHeight: 1.45,
+									lineClamp: 4,
+									wordBreak: 'break-word',
 								},
+								children: toCardTitle(card.title),
 							},
-							...(card.pubDate
-								? [
-										{
-											type: 'div',
-											props: { children: formatFullDate(card.pubDate) },
+						},
+						{
+							type: 'div',
+							props: {
+								style: { display: 'flex', alignItems: 'center', gap: 24 },
+								children: [
+									{
+										type: 'img',
+										props: {
+											src: card.avatarSrc,
+											style: { width: 88, height: 88 },
 										},
-									]
-								: []),
-						],
-					},
+									},
+									{
+										type: 'div',
+										props: {
+											style: { fontSize: 36 },
+											children: card.byline,
+										},
+									},
+								],
+							},
+						},
+					],
 				},
-			],
+			},
 		},
 	};
 }

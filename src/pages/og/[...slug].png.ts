@@ -13,4 +13,4 @@ export const getStaticPaths = (async () => {
 }) satisfies GetStaticPaths;
 
 export const GET: APIRoute<Props> = ({ props }) =>
-	renderOgImage({ title: props.data.title, pubDate: props.data.pubDate });
+	renderOgImage({ title: props.data.title });

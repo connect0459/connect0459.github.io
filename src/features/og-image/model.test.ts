@@ -8,7 +8,7 @@ import {
 
 function collectTexts(node: OgImageNode | string): string[] {
 	if (typeof node === 'string') {
-		return [node];
+		return [node.replace(/[\u200B\u2060]/g, '')];
 	}
 	const children = node.props.children;
 	if (children === undefined) {
@@ -37,7 +37,6 @@ function collectImageSources(node: OgImageNode | string): string[] {
 
 const card = {
 	title: 'Astroで個人ブログを作った',
-	pubDate: new Date('2026-09-21'),
 	byline: 'connect0459',
 	avatarSrc: 'data:image/png;base64,AAAA',
 };
@@ -59,10 +58,6 @@ describe('buildOgImageNode', () => {
 		expect(collectTexts(buildOgImageNode(card))).toContain(card.title);
 	});
 
-	it('shows the publication date as yyyy-MM-dd', () => {
-		expect(collectTexts(buildOgImageNode(card))).toContain('2026-09-21');
-	});
-
 	it('drops emoji from the title because the bundled font cannot draw them', () => {
 		const texts = collectTexts(
 			buildOgImageNode({ ...card, title: '🍓 いちご 👨‍👩‍👧 アイス✨' }),
@@ -77,19 +72,6 @@ describe('buildOgImageNode', () => {
 		);
 
 		expect(texts).toContain('𠮷野家 ㈱ v1.0 #tag');
-	});
-
-	it('omits the date for a card without a publication date', () => {
-		const homeCard = {
-			title: card.title,
-			byline: card.byline,
-			avatarSrc: card.avatarSrc,
-		};
-
-		expect(collectTexts(buildOgImageNode(homeCard))).toEqual([
-			card.title,
-			card.byline,
-		]);
 	});
 
 	it('shows the byline next to the avatar', () => {
