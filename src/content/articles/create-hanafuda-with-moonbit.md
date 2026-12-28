@@ -120,6 +120,77 @@ sequenceDiagram
     Note over W,B: 札の移動アニメーションを再生
 ```
 
+<details><summary>クリックから再描画までの実装</summary>
+
+まず `web` がクリックを拾い、 `data-action` の文字列を MoonBit の関数に渡します。
+
+```moonbit
+// web/main.mbt
+extern "js" fn on_action(handler : (String) -> Unit) -> Unit =
+  #|(handler) => {
+  #|  document.addEventListener("click", (event) => {
+  #|    const target = event.target.closest("[data-action]");
+  #|    if (target) { handler(target.getAttribute("data-action")); }
+  #|  });
+  #|}
+
+fn on_online_command(client : @online.Client, text : String) -> Unit {
+  match text {
+    // ...
+    _ =>
+      if @online.Command::parse(text) is Some(command) {
+        if client.command_text(command) is Some(message) {
+          ws_send(message)
+        }
+      }
+  }
+}
+```
+
+送信できるのは対局中だけです。それ以外の状態では `None` になり、何も送りません。
+
+```moonbit
+// online/client.mbt
+pub fn Client::command_text(self : Client, command : Command) -> String? {
+  match self.link {
+    Playing(_) => Some(command.encode())
+    Entering
+    | Composing
+    // ...
+    | Disconnected => None
+  }
+}
+```
+
+サーバーからメッセージが届くと、 `Client::receive` が新しい `Client` を作り、 `web` がそれを差し替えて描画します。
+
+```moonbit
+// online/client.mbt
+pub fn Client::receive(self : Client, text : String) -> Client {
+  match ServerMessage::decode(text) {
+    None => self
+    Some(Welcome(token)) => { ..self, token: Some(token), }
+    Some(Waiting) => { ..self, link: Waiting, notice: None, }
+    Some(State(snapshot)) => { ..self, link: Playing(snapshot), notice: None, }
+    // ...
+  }
+}
+```
+
+```moonbit
+// web/main.mbt
+fn on_server_text(text : String) -> Unit {
+  if online.val is Some(client) {
+    let next = client.receive(text)
+    // ...
+    online.val = Some(next)
+    paint()
+  }
+}
+```
+
+</details>
+
 ### サーバー
 
 オンライン対戦を追加するにあたり、サーバーは山札と手札を持ち、各プレイヤーには見えてよい情報だけを送る「権威サーバー」にしました。相手の手札が通信から見えてしまうのを防ぐためです。
@@ -196,6 +267,101 @@ sequenceDiagram
     Note over S,D: 同じコードの部屋が既にあれば、コードを引き直す
 ```
 
+<details><summary>部屋を作る流れの実装</summary>
+
+`server` の `route` は、検査を通ったリクエストに対して部屋を作ります。部屋コードの生成と Durable Object の呼び出しは、引数の `ports` 越しに行います。
+
+```moonbit
+// server/route.mbt
+async fn create(
+  request : HttpRequest,
+  ports : RoutePorts,
+  headers : Array[(String, String)],
+  features : @online.Features,
+) -> Reply {
+  // ...
+  let address = client_key(request.address)
+  let verdict = rate_limit(ports.create_limiter, address, ports.report)
+  if verdict != Allowed {
+    return refusal(verdict, headers~)
+  }
+  // ...
+  match open_room(ports.code, ports.create_room, listing) {
+    Ok(code) => Created(code~, headers~)
+    Err(reason) => {
+      // ...
+    }
+  }
+}
+
+pub async fn open_room(
+  code : () -> String,
+  create_room : async (String, PublicRoom?) -> Result[Unit, String],
+  listing : PublicRoom?,
+) -> Result[String, String] {
+  for _ in 0..<max_code_attempts {
+    let candidate = code()
+    match create_room(candidate, listing) {
+      Ok(_) => return Ok(candidate)
+      Err("exists") => continue
+      Err(reason) => return Err(reason)
+    }
+  }
+  Err("unavailable")
+}
+```
+
+`edge` は、部屋コードから Durable Object を引く処理を `ports` の実装として渡します。
+
+```moonbit
+// edge/route.mbt
+extern "js" fn room_stub(env : Value, code : String) -> Value =
+  #|(env, code) => env.GAME_ROOM.get(env.GAME_ROOM.idFromName(code))
+```
+
+Durable Object の中では `RoomRuntime` が札を配り、設定と一緒に保存します。同じコードの部屋があれば `false` を返します。
+
+```moonbit
+// server/room_runtime.mbt
+fn RoomRuntime::open(
+  self : RoomRuntime,
+  listed : String?,
+) -> Bool raise ServerError {
+  if self.hub is Some(_) {
+    return false
+  }
+  let decks = (self.ports.decks)(self.settings.rounds)
+  let opened_at = self.current()
+  self.hub = Some(build_hub(self.settings, decks, opened_at))
+  self.listed_as = listed
+  self.save({
+    version: format_version,
+    decks,
+    opened_at,
+    settings: self.settings,
+    closed_at: None,
+    listed,
+  })
+  self.after_change()
+  true
+}
+```
+
+札を切る処理は、乱数の取得元を関数として受け取る Fisher–Yates シャッフルです。
+
+```moonbit
+// server/shuffle.mbt
+fn shuffled_deck(random : () -> UInt32) -> Array[Int32] {
+  let deck = Array::makei(cards, id => id)
+  for i = cards - 1; i > 0; i = i - 1 {
+    deck.swap(i, random_below(i + 1, random))
+  }
+  deck
+}
+```
+
+</details>
+
 部屋を作ったあと、プレイヤー2人が `/ws/<部屋コード>` に接続すると対局が始まります。
 
 ```mermaid
@@ -215,7 +381,118 @@ sequenceDiagram
     S->>D: 状態が変わったら操作を保存し、アラームを張り直す
 ```
 
+<details><summary>札を出してから配信するまでの実装</summary>
+
+`edge` は WebSocket のイベントを `RoomSession` に渡すだけです。
+
+```moonbit
+// edge/room.mbt
+listen(socket, "message", event => {
+  let data = event.get("data")
+  session.message(if data.is_text() { Some(data.text()) } else { None })
+})
+```
+
+`RoomSession::message` は `Hub` を更新して配信し、 `revision` が変わった場合だけ操作を保存します。
+
+```moonbit
+// server/room_runtime.mbt
+pub fn RoomSession::message(self : RoomSession, data : String?) -> Unit {
+  // ...
+  let room = self.room
+  room.catch_up()
+  guard room.hub is Some(hub) else { return }
+  let now = room.current()
+  let (next, outgoing) = hub.receive(self.token, text, now)
+  room.hub = Some(next)
+  room.deliver_all(outgoing)
+  if next.revision() == hub.revision() {
+    self.refuse()
+    return
+  }
+  self.unchanged = 0
+  room.remember(Received(token=self.token, text~, at=now))
+  room.after_change()
+}
+```
+
+`Hub::receive` は操作が通れば全員に配信し、拒否した場合は送ってきた本人にだけ理由を返します。
+
+```moonbit
+// online/hub.mbt
+pub fn Hub::receive(
+  self : Hub,
+  token : String,
+  text : String,
+  now : Int64,
+) -> (Hub, Array[Outgoing]) {
+  // ...
+  guard Command::parse(text) is Some(command) else {
+    return (self, [say(token, Rejected(BadCommand))])
+  }
+  match room.handle(seat, command, now) {
+    Ok(next) => {
+      let hub = self.with_room(next, now)
+      (hub, hub.broadcast())
+    }
+    Err(error) =>
+      (self, [say(token, Rejected(Rejection::of_room_error(error)))])
+  }
+}
+```
+
+配信する内容は、席ごとに `snapshot_for` で作り分けます。
+
+```moonbit
+// online/hub.mbt
+fn Hub::state_for(self : Hub, token : String, seat : @game.Player) -> Outgoing {
+  match self.room {
+    Some(room) => say(token, State(room.snapshot_for(seat)))
+    None => say(token, Waiting)
+  }
+}
+
+fn Hub::broadcast(self : Hub) -> Array[Outgoing] {
+  [@game.Player::First, Second].filter_map(fn(seat) {
+    self.tokens
+    .get(seat_index(seat))
+    .map(fn(token) { self.state_for(token, seat) })
+  })
+}
+```
+
+</details>
+
 保存するのは局面そのものではなく、部屋を作ったときに決めた全局分の札の並びと設定、そしてその後に加えられた操作の列です。ルールが変わらない限り `Hub` は同じ入力に対して同じ結果を返すので、 Durable Object がメモリから追い出されても、操作を順に適用し直せば同じ局面に戻せます。イベントソージングの考え方と近い方式になっています。
+
+<details><summary>保存した操作から局面を戻す実装</summary>
+
+```moonbit
+// server/room_runtime.mbt
+let mut hub = build_hub(meta.settings, meta.decks, meta.opened_at)
+// ...
+for operation in operations {
+  let at = match operation {
+    Joined(token~, at~) => {
+      if hub.join(token, at) is Ok((next, _)) {
+        hub = next
+      }
+      at
+    }
+    Received(token~, text~, at~) => {
+      hub = hub.receive(token, text, at).0
+      at
+    }
+    Ticked(at~) => {
+      hub = hub.tick(at).0
+      at
+    }
+  }
+  // ...
+}
+```
+
+</details>
 
 ## MoonBit の強み
 
