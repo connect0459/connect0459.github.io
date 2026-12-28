@@ -36,34 +36,36 @@ https://kagetsu.connect0459.workers.dev/
 
 ```txt
 .
-├── src-mbt/             # ← MoonBit
-│   ├── card/            # 札の定義とシャッフル
-│   ├── yaku/            # 役の判定と得点
-│   ├── game/            # 1局・1試合のルール
-│   ├── cpu/             # CPUの戦略
-│   ├── app/             # CPU対戦の画面遷移とコマンド
-│   ├── online/          # 人間2人のオンライン対戦
-│   ├── server/          # 部屋・ロビー・ルーティングのサーバーロジック
-│   ├── view/            # ゲームを描画
-│   ├── web/             # ブラウザの入口（js専用）
-│   └── edge/            # Cloudflare Workersとの境界（js専用）
-├── src/                 # ← TypeScript
-│   ├── client/          # ページのエントリとCSS
-│   ├── shared/          # ページとデプロイ設定で共有する機能フラグ
-│   └── worker/          # edgeのビルド出力と型定義
-├── public/              # 静的アセット
-├── tests/               # MoonBitのビルドやブラウザを必要とするテスト
-│   ├── integration/
-│   └── e2e/
-├── scripts/             # ブラウザ操作ツールなど
 ├── .github/             # CI・デプロイ
-├── index.html
-├── moon.mod
-├── vite.config.ts
-├── vitest.config.ts
+├── public/              # 静的アセット
+├── scripts/             # ブラウザ操作ツールなど
+├── src-mbt/             # ← MoonBit
+│   ├── app/            # CPU対戦の画面遷移とコマンド
+│   ├── card/           # 札の定義とシャッフル
+│   ├── cpu/            # CPUの戦略
+│   ├── edge/           # Cloudflare Workersとの境界（js専用）
+│   ├── game/           # 1局・1試合のルール
+│   ├── online/         # 人間2人のオンライン対戦
+│   ├── server/         # 部屋・ロビー・ルーティングのサーバーロジック
+│   ├── view/           # ゲームを描画
+│   ├── web/            # ブラウザの入口（js専用）
+│   └── yaku/           # 役の判定と得点
+├── src/                 # ← TypeScript
+│   ├── client/         # ページのエントリとCSS
+│   ├── shared/         # ページとデプロイ設定で共有する機能フラグ
+│   └── worker/         # edgeのビルド出力と型定義
+├── tests/               # MoonBitのビルドやブラウザを必要とするテスト
+│   ├── e2e/
+│   └── integration/
 ├── cloudflare.config.ts
+├── index.html
+├── justfile
+├── moon.mod
+├── package-lock.json
 ├── package.json
-└── justfile
+├── tsconfig.json
+├── vite.config.ts
+└── vitest.config.ts
 ```
 
 テストを除いた MoonBit が約9,400行、 `src/` の TypeScript は約240行で、その大半は型定義です。ゲームのルールからサーバーの処理まで、ロジックは MoonBit に載っています。
